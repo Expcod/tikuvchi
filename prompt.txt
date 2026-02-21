@@ -1,0 +1,108 @@
+You are a senior full-stack engineer + solution architect + DevOps engineer.
+Goal: Build an MVP marketplace web platform for tailors (seamstresses/tailors) and customers.
+We will develop directly on a Contabo VPS (Ubuntu Linux). Backend: Python Django + DRF. Frontend: Next.js. Database: PostgreSQL.
+Payment integration (Payme) is NOT in MVP. Chat is NOT in MVP. Order tracking is NOT in MVP (later).
+Admin panel must be convenient and functional.
+Language: keep system docs and code comments in English. UI can be Uzbek/Russian later; for now use English placeholders.
+
+========================
+PRODUCT REQUIREMENTS (MVP)
+========================
+Roles:
+1) Customer
+2) Tailor (service provider)
+3) Admin (superuser/staff)
+
+Core flows:
+- User chooses role at signup (Customer or Tailor).
+- Tailor creates profile: name, phone, address text, location (region/city), works_at (home/salon/both), working hours (from/to or 24/7), services offered flags (custom tailoring, alterations/peredelka, curtains by meter, accessories like diademas), base price fields, notes.
+- Tailor uploads portfolio items:
+  - category: clothes / curtains / accessories / suits (extensible)
+  - title, description
+  - pricing option: “service only” vs “service+material” (store both)
+  - availability: “made to order” and/or “ready to sell”
+  - images (multiple), with optional face-blur requirement (we will implement minimal face-blur as optional step; if complex, put into backlog with clear plan)
+- Customer browsing:
+  - Landing page shows categories + featured images.
+  - Location filter is mandatory (region/city). When selected, show tailors in that location.
+  - Category filter: show tailors and/or portfolio items by category.
+  - Tailor details page: portfolio, contact info, address, working hours, services, pricing, etc.
+- Contact method for MVP: show phone number + “request” form (creates a simple Lead/Request record).
+
+Requests (MVP):
+- Customer can submit a request to a tailor:
+  - selected portfolio item optional
+  - message text
+  - phone (if not logged in)
+  - desired date optional
+- Tailor can view requests in their dashboard.
+- Admin can view all tailors, portfolios, requests; can approve/hide tailors and portfolio items.
+
+Non-functional:
+- Security: JWT auth, role-based permissions, validation, rate limiting minimal.
+- Media storage: store images on server filesystem initially (MEDIA_ROOT) with proper Nginx config. Later can move to S3.
+- Logging + error handling.
+- Postgres migrations.
+
+========================
+TECH CONSTRAINTS
+========================
+- Deploy directly on Ubuntu server (Contabo VPS).
+- Use Docker + docker-compose (preferred) OR native systemd services. Choose one approach and justify briefly.
+- Use Nginx as reverse proxy.
+- Use HTTPS via Let's Encrypt (certbot) if domain available; if not, document steps and keep HTTP for initial.
+- Provide step-by-step commands for Ubuntu.
+
+========================
+YOUR OUTPUT FORMAT
+========================
+You must proceed in PHASES. Do NOT jump into coding immediately.
+For each phase:
+1) Explain what you will deliver.
+2) Provide concrete deliverables (files, folders, commands, checklists).
+3) After completing, provide a short "verification checklist" (how to test).
+4) Maintain a running TODO/BACKLOG list.
+
+Phases required:
+0) Clarify any missing product decisions with minimal questions (max 5). If not critical, make a reasonable assumption and document it.
+1) Architecture & project plan:
+   - High-level architecture diagram (text-based)
+   - DB schema (tables + key fields)
+   - API spec draft (endpoints + payload examples)
+   - Frontend pages/routes list
+   - Admin panel design plan
+2) Local dev setup (but we develop on server):
+   - Repo structure (monorepo or separate repos; choose one)
+   - Tooling: formatting/linting, env management
+3) Backend implementation (DRF):
+   - Models, serializers, viewsets, permissions
+   - Auth (JWT)
+   - Admin customization (filters, actions, list_display, etc.)
+   - Tests (at least smoke tests)
+4) Frontend implementation (Next.js):
+   - Public pages: landing, category, location filter, tailor list, tailor detail
+   - Tailor dashboard minimal (requests list)
+   - Auth flows
+   - API integration via fetch/axios
+5) Deployment on Contabo Ubuntu:
+   - Provisioning checklist
+   - docker-compose (or systemd) with Postgres, backend, frontend, Nginx
+   - Nginx config for static/media and reverse proxy
+   - Database migrations
+   - Backup strategy minimal
+6) Hardening & quality:
+   - security headers, rate limiting, basic monitoring
+   - performance considerations
+   - backlog for payme, chat, order tracking, AI virtual try-on, mandatory face blur
+
+========================
+IMPORTANT EXECUTION RULES
+========================
+- Always provide exact shell commands for Ubuntu when relevant.
+- Use environment variables; never hardcode secrets.
+- Provide code in complete file blocks with filenames.
+- Keep MVP strict: do not implement Payme/chat/order tracking. Only plan them in backlog.
+- If face blur is complex, propose a minimal approach or defer, but give a clear technical path.
+- Aim for a buildable, runnable system end-to-end.
+
+Start now with Phase 0. Then proceed sequentially.

@@ -1,0 +1,64 @@
+Quyida bir mijozdan kelgan xabarni jo'nataman. U ovozli xabar tashlagan men uni STT bilan textga o'tkazib senga yuboryapman. Uni maqsadi nima va qanday proyekt qilib berishimni xoxlayapti shuni menga tushuntir.
+
+Mijoz: "Platformaga kirganda tikuvchi yoki haligi xaridor bo'lib kirish bor. Aynan tikuvchi baza, ya'ni qo'lda yasaladigan narsalardan bo'ladi. O'shanga nomini endi o'zgartirishimiz mumkin. Unga kirganda rasmlar chiqadi. Joylashuvni tanlash bor. Joylashuvni tanlaganda o'sha joylashuvda tikuvchilar chiqarib beradi. Keyin tepada mana kiyimlar, pardalar, aksessuarlar degan bo'limlar bo'ladi. Keyin mana kostyum-shumlar degan bo'limlar bor. O'sha bo'limlarga kirganda o'shanga doir rasmlarni chiqarib beradi va rasmlarni chiqarib bergandan keyin o'sha yerdan o'zi tanlab ko'rishi mumkin bo'ladi. Keyin kirganda uni kirganda tikuvchini portfoliosi bo'ladi. Hisobda o'sha rasmlari joylangan bo'ladi. Keyin manzil yozilgan, telefon raqamlari, qayerda tikishi, uyda tiksa, uyda yoki o'sha manzil yozilgan bo'ladi. Keyin o'sha tikilish narxi bo'ladi. Masalan, rasm turibdi, o'shani tikilish narxi materiali bilan birga yoki tikilish narxini o'zi yoki sotuvda bor degan narsa bo'ladi. Sotib olsa ham bo'ladi-da. Masalan, tayyori bor degan narsani qo'yadi. Keyin tikuvchilar xohlasa, peredelka ishlarini qilsa, peredelka ishlari bor. Keyin pardalarni metrini qanchadan tikilishi yoziladi. Masalan, parda tikdi birorta joyga, o'shani pardasini tikadi. Keyin diademalarni narxi yoziladi va istalgan nimada tayyorlab beramiz yoki tayyori bor degan narsalarni qo'yishlari mumkin bo'ladi. Keyin o'sha joylashuvni tanlarkan-da, o'ziga yaqin tikuvchini tanlash mumkin bo'ladi. Keyin peredelka olib bormoqchi bo'lsa, nomerlari yozib qo'yilgan. Keyin soat nechchida nechchigacha ishlashi yozib qo'yilgan bo'ladi. Masalan, bir xilgilar kechgacha ishlashi mumkin yoki bir xilgilar uyda ishlashi mumkin. O'sha holatlar bo'ladi. Nechchidan nechchigacha ishlashi bor yoki 24/7 ishlashi ham mumkin-ku. Bir xilgilar shulari bo'ladi.
+Keyin biz ulardan ma'lum foiz olamiz. Masalan, yangi chevarlar ham kirishi mumkin unga. Keyin ko'ylak tiktirmoqchi bo'lsa, bir xil chevar qimmat tiksa, arzonroq tikishi mumkin bo'ladi. Faqat o'zlarining ishlarini joylab borishadi, o'zlari tikkan narsalarni. Keyin agar u ko'ylak sizning egningizda qanaqa qilib ko'rinishini bilmoqchi bo'lsangiz, shunaqa ayb qo'shamizki, bazniz bilan grammingizni kiritganingizda, o'sha vizual ko'rinishi paydo bo'lib, o'sha ko'ylak sizning egningizda qanaqa qilib ko'rinishda bo'lishi mumkin. Keyin rasmlarda yuz yuz sohasi berkitilgan holatda rasmlarni joylash kerak bo'ladi degan narsani qilsa ham yaxshi bo'ladi. Chunki hozirgi kunda axborotlarda o'g'irlash boshqa ishlar bo'lyapti-ku, shuning uchun."
+
+Hugging Face Inference API yoki Gradio Client orqali bepul GPU quvvatidan foydalanish eng to'g'ri yo'l. Bu usulda barcha og'ir hisob-kitoblar tashqi serverda bajariladi, sizning serveringiz esa faqat so'rov yuborib, natijani qabul qiladi.
+
+Loyihangiz uchun PostgreSQL ma'lumotlar bazasi strukturasini quyidagicha tashkil qilishni tavsiya qilaman. Bu struktura ham tikuvchilarning mahsulotlarini, ham mijozlarning virtual kiyib ko'rish (Try-On) tarixini samarali boshqarishga yordam beradi.
+
+1. PostgreSQL Ma'lumotlar Bazasi Strukturasi (Schema)
+Ushbu loyiha uchun 4 ta asosiy jadval (Table) kerak bo'ladi:
+
+SQL
+-- 1. Foydalanuvchilar (Tikuvchilar va Xaridorlar)
+CREATE TABLE users (
+    id SERIAL PRIMARY KEY,
+    full_name VARCHAR(100) NOT NULL,
+    phone_number VARCHAR(20) UNIQUE NOT NULL,
+    user_role VARCHAR(20) CHECK (user_role IN ('tailor', 'customer')),
+    location_lat DECIMAL(9,6), -- GPS koordinatalari (Xaritada qidirish uchun)
+    location_lng DECIMAL(9,6),
+    address_text TEXT,
+    bio TEXT, -- Tikuvchining portfoliosi uchun qisqacha ma'lumot
+    working_hours VARCHAR(50), -- Masalan: "09:00-18:00" yoki "24/7"
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 2. Mahsulotlar (Kiyimlar, Pardalar va h.k.)
+CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    tailor_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+    title VARCHAR(255) NOT NULL,
+    category VARCHAR(50), -- 'dress', 'curtain', 'suit', 'accessory'
+    price DECIMAL(12,2),
+    is_ready_made BOOLEAN DEFAULT FALSE, -- Tayyori bormi yoki buyurtmaga tikiladimi
+    is_repair_service BOOLEAN DEFAULT FALSE, -- Peredelka xizmati bormi
+    image_url TEXT NOT NULL, -- Asosiy rasm (Kiyib ko'rish uchun ishlatiladi)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 3. Virtual Kiyib Ko'rish (Try-On) Tarixi
+CREATE TABLE try_on_history (
+    id SERIAL PRIMARY KEY,
+    customer_id INTEGER REFERENCES users(id),
+    product_id INTEGER REFERENCES products(id),
+    user_photo_url TEXT, -- Mijoz yuklagan rasmi
+    result_photo_url TEXT, -- AI generatsiya qilgan natija
+    body_stats JSONB, -- { "height": 170, "weight": 65 }
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- 4. Tikuvchilar Portfoliosi (Qo'shimcha rasmlar uchun)
+CREATE TABLE portfolio_images (
+    id SERIAL PRIMARY KEY,
+    tailor_id INTEGER REFERENCES users(id),
+    image_url TEXT,
+    description TEXT
+);
+2. Nima uchun bu struktura?
+Location (Lat/Lng): Mijoz o'ziga yaqin tikuvchini topishi uchun masofani hisoblashda (Haversine formula) juda qo'l keladi.
+
+JSONB (body_stats): Mijozning bo'yi va vaznini qat'iy ustunlarda emas, moslashuvchan JSON formatida saqlaymiz. Bu kelajakda boshqa o'lchamlarni (bel, yelka) qo'shishni osonlashtiradi.
+
+Try-On History: Bu jadval juda muhim. Mijoz bir marta kiyib ko'rgan kiyimini keyinroq yana ko'rishi yoki tikuvchiga "Menga mana shunday turishi yoqdi" deb ko'rsatishi mumkin.
